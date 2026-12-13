@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0A0E17" />
+    <meta name="description" content="Nitro Flow — a professional console for your n8n server" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./fonts/fonts.css" />
+    <title>Nitro Flow</title>
+    <style>
+      html, body { margin: 0; background: #070A12; color: #E7ECF5; }
+      #boot {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        font-family: 'El Messiri', 'Inter', system-ui, sans-serif;
+        letter-spacing: .2px;
+      }
+      #boot .ring {
+        width: 54px; height: 54px; border-radius: 50%;
+        border: 2px solid rgba(124, 92, 255, .18);
+        border-top-color: #7C5CFF; border-inline-end-color: #22D3EE;
+        animation: spin 900ms linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      #boot p { margin-top: 18px; font-size: 13px; color: #64748B; text-align: center; }
+    </style>
+    <script type="module" crossorigin src="./assets/index-DPcOERgo.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DxvYa7r2.css">
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <div id="boot"><div><div class="ring"></div><p>Nitro Flow</p></div></div>
+    <div id="root"></div>
+  </body>
+</html>

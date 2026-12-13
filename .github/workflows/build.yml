@@ -1,0 +1,77 @@
+name: build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      # --publish never: on a tag build electron-builder otherwise tries to
+      # publish and fails. The release step below publishes.
+      - name: Package Setup + Portable
+        run: npx electron-builder --win nsis portable --x64 --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      # The packaged app has no database to prove: it should simply start and
+      # stay up instead of crashing on launch.
+      - name: Launch the packaged app and confirm it stays running
+        shell: pwsh
+        run: |
+          $exe = "release\win-unpacked\Nitro Flow.exe"
+          if (!(Test-Path $exe)) { throw "packaged exe missing at $exe" }
+          $proc = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($proc.HasExited) { throw "the packaged app exited on launch with code $($proc.ExitCode)" }
+          Stop-Process -Id $proc.Id -Force
+          "packaged app started and stayed running for 20s"
+
+      # The PWA is the same bundle; require the manifest and the service worker
+      # to be inside the zip, or it is not installable as an app.
+      - name: Zip the PWA build and check it is installable
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $name = "Nitro-Flow-PWA-$version.zip"
+          Compress-Archive -Path dist\* -DestinationPath $name -Force
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $name))
+          $entries = $zip.Entries | ForEach-Object { $_.FullName }
+          $zip.Dispose()
+          if ($entries -notcontains "manifest.webmanifest") { throw "PWA zip has no manifest.webmanifest" }
+          if ($entries -notcontains "sw.js") { throw "PWA zip has no sw.js" }
+          Get-Item $name | Select-Object Name, Length | Format-List
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nitro-flow-windows
+          path: |
+            release/*.exe
+            Nitro-Flow-PWA-*.zip
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/*.exe
+            Nitro-Flow-PWA-*.zip
+          draft: false

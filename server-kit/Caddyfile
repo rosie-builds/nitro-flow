@@ -1,0 +1,32 @@
+# One domain serves both: the n8n editor/API and the Nitro Flow PWA.
+{$N8N_DOMAIN} {
+	encode gzip zstd
+
+	# n8n public API + editor API + webhooks + push websocket
+	handle /api/*        { reverse_proxy n8n:5678 }
+	handle /rest/*       { reverse_proxy n8n:5678 }
+	handle /webhook/*    { reverse_proxy n8n:5678 }
+	handle /webhook-test/* { reverse_proxy n8n:5678 }
+	handle /webhook-waiting/* { reverse_proxy n8n:5678 }
+	handle /ws           { reverse_proxy n8n:5678 }
+	handle /healthz      { reverse_proxy n8n:5678 }
+	handle /assets/*     { reverse_proxy n8n:5678 }
+	handle /static/*     { reverse_proxy n8n:5678 }
+	handle /icons/*      { reverse_proxy n8n:5678 }
+	handle /favicon.ico  { reverse_proxy n8n:5678 }
+
+	# everything else = Nitro Flow (PWA, single page app)
+	handle {
+		root * /srv/nitro-flow
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+
+	tls {$ACME_EMAIL}
+}
